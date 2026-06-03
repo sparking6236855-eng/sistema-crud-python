@@ -1,63 +1,76 @@
 # Sistema CRUD Modular em Python
 
-Projeto de terminal desenvolvido em Python para praticar CRUD, modularização, persistência em JSON, validações e testes manuais.
+Projeto de terminal desenvolvido em Python para praticar CRUD, modularização, persistência em JSON, validações, tratamento de erros e testes manuais.
+
+O sistema permite gerenciar clientes e produtos por meio de menus no terminal, salvando os dados em arquivos JSON.
 
 ## Funcionalidades
 
 ### Clientes
+
 - Cadastrar cliente
 - Listar clientes
 - Buscar cliente
 - Alterar idade
 - Alterar e-mail
 - Remover cliente com confirmação
-- Validação de nome, idade e e-mail
-- Bloqueio de cliente/e-mail duplicado
+- Validar nome, idade e e-mail
+- Bloquear cliente duplicado
+- Bloquear e-mail duplicado
 
 ### Produtos
+
 - Cadastrar produto
 - Listar produtos
 - Buscar produto
 - Adicionar estoque
 - Subtrair estoque
 - Remover produto com confirmação
-- Validação de preço e estoque
-- Bloqueio de produto duplicado
+- Validar preço e estoque
+- Bloquear produto duplicado
+- Impedir subtração maior que o estoque disponível
 
 ## Tecnologias usadas
 
 - Python
 - JSON
-- Modularização com múltiplos arquivos
+- Git e GitHub
 - Terminal / linha de comando
+- Modularização com múltiplos arquivos
 
 ## Estrutura do projeto
 
 ```text
 sistema_crud/
 │
-|__data/
-|   |__clientes_novos.json
-|   |__produtos_novos.json
-|
+├── data/
+│   ├── clientes_novos.json
+│   └── produtos_novos.json
+│
+├── __init__.py
 ├── main.py
 ├── clientes.py
 ├── produtos.py
 ├── utils.py
-├── clientes_novos.json
-├── produtos_novos.json
-└── testes_manuais.md
-|__gitignore.            
+├── testes_manuais.md
+├── README.md
+└── .gitignore
 ```
 
-## Como executar
+
+
+
+### Como executar
 
 1.Clone ou baixe o projeto.
+
 2.Abra a pasta no terminal.
+
 3.Execute: 
 ```bash
 python main.py
 ```
+
 
 
 
@@ -104,15 +117,16 @@ python main.py
 - Cliente duplicado bloqueado
 - Produto duplicado bloqueado
 - Idade inválida bloqueada
-- Estoque negativo bloqueado
 - Preço inválido bloqueado
+- Estoque negativo bloqueado
 - Subtração maior que o estoque bloqueada
 - Remoção com confirmação
-- Persistência de dados
+- Tratamento para arquivo JSON inválido
 
 
-## Persistencia de dados
-### Os dados são salvos na pasta 'data/' em arquivos JSON:
+## Persistência de dados
+
+### Os dados são salvos na pasta data/ em arquivos JSON:
 
 - data/clientes_novos.json
 - data/produtos_novos.json 
@@ -120,11 +134,11 @@ python main.py
 
 .Assim, os cadastros continuam salvos mesmo após fechar o programa.
 
-### Testes manuais
+## Testes manuais
 
-- O projeto possui um arquivo testes_manuais.md com checklist de testes realizados.
+O projeto possui um arquivo testes_manuais.md com checklist de testes realizados.
 
-# Principais testes:
+### Principais testes:
 
 - Cadastro válido
 - Cadastro duplicado
@@ -134,24 +148,29 @@ python main.py
 - Remoção confirmada
 - Preço com vírgula
 - Estoque negativo
+- Subtração maior que o estoque
 - Persistência em JSON
 
-### O que aprendi com este projeto
 
-- Criar CRUD em Python
+## O que aprendi com este projeto
+
+- Criar um CRUD em Python
 - Trabalhar com listas de dicionários
-- Usar funções para organizar código
+- Criar funções reutilizáveis
 - Separar o projeto em módulos
 - Salvar e carregar dados com JSON
-- Criar validações
+- Criar validações de entrada
 - Tratar erros com try/except
-- Testar manualmente o sistema
+- Criar arquivo .gitignore
+- Organizar arquivos em pasta data/
+- Documentar testes manuais
+- Publicar projeto no GitHub
 
 
-### Próximas melhorias
+## Próximas melhorias
 
-- Separar dados em uma pasta /data
 - Criar logs de ações
-- Melhorar mensagens do terminal
+- Melhorar a interface do terminal
 - Criar testes automatizados
-- Migrar de JSON para SQLite futuramente
+- Migrar de JSON para SQLite
+- Criar uma versão com interface web
