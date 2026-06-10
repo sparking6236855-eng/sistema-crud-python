@@ -1,5 +1,5 @@
 #Exercício 4
-from utils import pedir_float, pedir_inteiro, confirmar_acao
+from utils import pedir_float, pedir_inteiro, confirmar_acao, registrar_log
 import json
 
 def carregar_produtos():
@@ -127,6 +127,8 @@ def cadastrar_produto():
 
     produtos.append(novo_produto)
     salvar_produtos(produtos)
+    registrar_log(f"Produto cadastrado: {nome}")
+
     print("Produto cadastrado com sucesso")
 
 
@@ -195,6 +197,7 @@ def alterar_estoque_adicionando():
 
 
     salvar_produtos(produtos)
+    registrar_log(f"Estoque adicionado ao produto: {produto['nome']} | Quantidade: {adicionar_ao_estoque}")
 
     print("Estoque atualizado com sucesso:")
     mostrar_produto(produto)
@@ -248,6 +251,7 @@ def alterar_estoque_subtraindo():
 
 
     salvar_produtos(produtos)
+    registrar_log(f"Estoque subtraído do produto: {produto['nome']} | Quantidade: {subtrair_do_estoque}")
 
     print("Estoque atualizado com sucesso:")
     mostrar_produto(produto)
@@ -273,6 +277,9 @@ def remover_produto():
         return
 
 
+    produto_nome = produto['nome']
+
+
     if not confirmar_acao("Tem certeza que deseja remover o produto? (s/n): "):
         print("Remoção cancelada.")
         return
@@ -280,6 +287,7 @@ def remover_produto():
 
     produtos.remove(produto)
     salvar_produtos(produtos)
+    registrar_log(f"Produto removido: {produto_nome}")
 
     print("Produto removido com sucesso")
 

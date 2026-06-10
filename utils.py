@@ -1,5 +1,6 @@
 #Exercício 2
-
+import os
+from datetime import datetime
 
 
 def validar_email(email):
@@ -48,3 +49,41 @@ def pedir_float(mensagem):
 def confirmar_acao(mensagem):
     resposta = input(mensagem).strip().lower()
     return resposta == "s"
+
+
+
+
+
+def registrar_log(mensagem):
+    os.makedirs("logs", exist_ok=True)
+
+
+    data_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+
+    with open("logs/sistema.log", "a", encoding="utf-8") as arquivo:
+        arquivo.write(f"[{data_hora}] {mensagem}\n")
+
+
+
+
+
+
+def mostrar_logs():
+    try:
+        with open("logs/sistema.log", "r", encoding="utf-8") as arquivo:
+            conteudo = arquivo.read()
+
+
+            if not conteudo:
+                print("Nenhum log registrado ainda.")
+                return
+
+
+            print(conteudo)
+
+
+
+    except FileNotFoundError:
+        print("Nenhum log encontrado")

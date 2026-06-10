@@ -1,7 +1,7 @@
 #Exercício 3
 
 
-from utils import validar_email, email_ja_cadastrado, pedir_inteiro, confirmar_acao
+from utils import validar_email, email_ja_cadastrado, pedir_inteiro, confirmar_acao, registrar_log
 import json
 
 
@@ -134,6 +134,7 @@ def cadastrar_cliente():
 
     clientes.append(novo_cliente)
     salvar_clientes(clientes)
+    registrar_log(f"Cliente cadastrado: {nome}")
     print("Cliente novo cadastrado com sucesso")
 
 
@@ -196,6 +197,7 @@ def alterar_idade():
 
     cliente['idade'] = idade
     salvar_clientes(clientes)
+    registrar_log(f"Idade alterada do cliente: {cliente['nome']} para {idade}")
 
     print("Idade alterada com sucesso")
 
@@ -221,6 +223,10 @@ def remover_cliente():
 
 
 
+    nome_cliente = cliente['nome']
+
+
+
     if not confirmar_acao("Tem certeza que deseja remover o(a) cliente? (s/n): "):
         print("Remoção cancelada.")
         return
@@ -229,6 +235,7 @@ def remover_cliente():
 
     clientes.remove(cliente)
     salvar_clientes(clientes)
+    registrar_log(f"Cliente removido: {nome_cliente}")
 
 
 
@@ -285,6 +292,7 @@ def alterar_email():
 
     cliente['email'] = novo_email
     salvar_clientes(clientes)
+    registrar_log(f"Email alterado do cliente: {cliente['nome']}")
 
 
     print("Email alterado com sucesso")

@@ -1,6 +1,7 @@
 #Exercício 5
 from clientes import menu_de_clientes
 from produtos import menu_de_produtos
+from utils import mostrar_logs
 
 
 
@@ -10,7 +11,8 @@ def menu_principal():
         print("\n=====MENU PRINCIPAL=====")
         print("1 - Clientes"
               "\n2 - Produtos"
-              "\n3 - Sair")
+              "\n3 - Ver Logs"
+              "\n4 - Sair")
 
 
         try:
@@ -32,6 +34,10 @@ def menu_principal():
 
 
         elif opcao == 3:
+            mostrar_logs()
+
+
+        elif opcao == 4:
             print("Saindo do sistema...")
             break
 
