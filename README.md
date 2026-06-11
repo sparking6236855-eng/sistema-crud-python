@@ -205,10 +205,10 @@ python -m pytest -v
 
 
 
-E uma parte sobre logs:
 
-```md
-## Logs do sistema
+
+
+### Logs do sistema
 
 O sistema registra ações importantes em `logs/sistema.log`, como:
 
