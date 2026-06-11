@@ -47,6 +47,14 @@ sistema_crud/
 │   ├── clientes_novos.json
 │   └── produtos_novos.json
 │
+├── logs/
+│   └── sistema.log
+│
+├── tests/
+│   ├── test_utils.py
+│   ├── test_clientes.py
+│   └── test_produtos.py
+│
 ├── __init__.py
 ├── main.py
 ├── clientes.py
@@ -174,3 +182,40 @@ O projeto possui um arquivo testes_manuais.md com checklist de testes realizados
 - Criar testes automatizados
 - Migrar de JSON para SQLite
 - Criar uma versão com interface web
+
+
+
+## Testes automatizados
+
+O projeto possui testes automatizados com `pytest`.
+
+Para executar os testes:
+
+```bash
+python -m pytest -v
+```
+
+### Foram criados testes para:
+
+- validar_email()
+- email_ja_cadastrado()
+- encontrar_cliente()
+- encontrar_produto()
+
+
+
+
+E uma parte sobre logs:
+
+```md
+## Logs do sistema
+
+O sistema registra ações importantes em `logs/sistema.log`, como:
+
+- cadastro de cliente
+- alteração de idade
+- alteração de e-mail
+- remoção de cliente
+- cadastro de produto
+- alteração de estoque
+- remoção de produto

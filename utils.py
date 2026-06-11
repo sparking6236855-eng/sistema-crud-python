@@ -55,14 +55,36 @@ def confirmar_acao(mensagem):
 
 
 def registrar_log(mensagem):
+    # Garante que a pasta logs existe
     os.makedirs("logs", exist_ok=True)
 
+    # Caminho do arquivo onde os logs serão salvos
+    caminho_log = "logs/sistema.log"
 
+    # Só verifica o último caractere se o arquivo existir e não estiver vazio
+    if os.path.exists(caminho_log) and os.path.getsize(caminho_log) > 0:
+
+        # Abre o arquivo em modo binário para ler o último caractere
+        with open(caminho_log, "rb") as arquivo:
+
+            # Move o cursor para o último caractere do arquivo
+            arquivo.seek(-1, os.SEEK_END)
+
+            # Lê o último caractere
+            ultimo_caractere = arquivo.read(1)
+
+        # Se o último caractere não for quebra de linha
+        if ultimo_caractere != b"\n":
+
+            # Abre o arquivo em modo append e adiciona uma quebra de linha
+            with open(caminho_log, "a", encoding="utf-8") as arquivo:
+                arquivo.write("\n")
+
+    # Pega a data e hora atual formatada
     data_hora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-
-
-    with open("logs/sistema.log", "a", encoding="utf-8") as arquivo:
+    # Abre o arquivo em modo append e escreve o novo log
+    with open(caminho_log, "a", encoding="utf-8") as arquivo:
         arquivo.write(f"[{data_hora}] {mensagem}\n")
 
 
