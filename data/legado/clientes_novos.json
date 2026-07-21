@@ -1,0 +1,27 @@
+[
+    {
+        "nome": "Lurdes",
+        "idade": 78,
+        "email": "lurdes@gmail.com"
+    },
+    {
+        "nome": "Tiffa",
+        "idade": 17,
+        "email": "tiffa@gmail.com"
+    },
+    {
+        "nome": "Tarles",
+        "idade": 29,
+        "email": "tarles@gmail.com"
+    },
+    {
+        "nome": "Amanda",
+        "idade": 33,
+        "email": "amanda@gmail.com"
+    },
+    {
+        "nome": "Igor",
+        "idade": 56,
+        "email": "igor@gmail.com"
+    }
+]

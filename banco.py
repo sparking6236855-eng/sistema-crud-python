@@ -1,0 +1,79 @@
+"""Configuração e inicialização do banco SQLite."""
+
+from pathlib import Path
+import sqlite3
+
+BASE_DIR = Path(__file__).resolve().parent
+CAMINHO_BANCO = BASE_DIR / "sistema.db"
+
+
+def conectar_banco(caminho_banco: str | Path | None = None) -> sqlite3.Connection:
+    """Abre uma conexão SQLite configurada para o projeto."""
+    caminho = Path(caminho_banco) if caminho_banco else CAMINHO_BANCO
+    conexao = sqlite3.connect(caminho)
+    conexao.row_factory = sqlite3.Row
+    conexao.execute("PRAGMA foreign_keys = ON")
+    return conexao
+
+
+def criar_banco(caminho_banco: str | Path | None = None) -> bool:
+    """Cria as tabelas necessárias caso ainda não existam."""
+    conexao = conectar_banco(caminho_banco)
+
+    try:
+        conexao.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                idade INTEGER NOT NULL CHECK (idade >= 0),
+                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+            );
+
+            CREATE TABLE IF NOT EXISTS produtos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                preco REAL NOT NULL CHECK (preco > 0),
+                estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0)
+            );
+
+            CREATE TABLE IF NOT EXISTS historico_status_clientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cliente_id INTEGER NOT NULL,
+                status_anterior INTEGER NOT NULL CHECK (status_anterior IN (0, 1)),
+                status_novo INTEGER NOT NULL CHECK (status_novo IN (0, 1)),
+                motivo TEXT NOT NULL CHECK (LENGTH(motivo) BETWEEN 1 AND 200),
+                data_hora TEXT NOT NULL,
+                FOREIGN KEY (cliente_id)
+                    REFERENCES clientes(id)
+                    ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_clientes_nome
+                ON clientes(nome);
+
+            CREATE INDEX IF NOT EXISTS idx_historico_cliente_data
+                ON historico_status_clientes(cliente_id, data_hora DESC);
+            """
+        )
+        colunas_clientes = {
+            linha["name"]
+            for linha in conexao.execute("PRAGMA table_info(clientes)").fetchall()
+        }
+        if "ativo" not in colunas_clientes:
+            conexao.execute(
+                "ALTER TABLE clientes "
+                "ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1"
+            )
+
+        conexao.commit()
+        return True
+
+    except sqlite3.Error as erro:
+        conexao.rollback()
+        print(f"Erro ao criar o banco de dados: {erro}")
+        return False
+
+    finally:
+        conexao.close()

@@ -18,5 +18,10 @@
         "nome": "Amanda",
         "idade": 33,
         "email": "amanda@gmail.com"
+    },
+    {
+        "nome": "Igor",
+        "idade": 56,
+        "email": "igor@gmail.com"
     }
 ]

@@ -1,0 +1,10 @@
+[project]
+name = "sistema-crud-python"
+version = "2.0.0"
+description = "CRUD de clientes e produtos em Python com SQLite"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

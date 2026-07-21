@@ -1,54 +1,51 @@
-#Exercício 5
+"""Ponto de entrada do sistema CRUD."""
+
+from banco import criar_banco
 from clientes import menu_de_clientes
+from logs.logs import mostrar_logs
 from produtos import menu_de_produtos
-from utils import mostrar_logs
+from relatorios import exibir_relatorios
+from utils import pedir_inteiro
 
 
+def menu_principal() -> None:
+    if not criar_banco():
+        print("O sistema não pôde iniciar porque o banco não foi preparado.")
+        return
 
-
-def menu_principal():
     while True:
-        print("\n=====MENU PRINCIPAL=====")
-        print("1 - Clientes"
-              "\n2 - Produtos"
-              "\n3 - Ver Logs"
-              "\n4 - Sair")
+        print("\n===== MENU PRINCIPAL =====")
+        print(
+            "1 - Clientes\n"
+            "2 - Produtos\n"
+            "3 - Relatórios\n"
+            "4 - Ver logs\n"
+            "5 - Sair"
+        )
 
+        opcao = pedir_inteiro("Escolha uma opção: ")
 
-        try:
-            opcao = int(input("Escolha uma das opções do menu: "))
+        acoes = {
+            1: menu_de_clientes,
+            2: menu_de_produtos,
+            3: exibir_relatorios,
+            4: mostrar_logs,
+        }
 
-        except ValueError:
-            print("Digite uma opção válida do menu")
+        if opcao == 5:
+            print("Saindo do sistema...")
+            return
+
+        acao = acoes.get(opcao)
+        if acao is None:
+            print("Opção inválida.")
             continue
 
-
-
-
-        if opcao == 1:
-            menu_de_clientes()
-
-
-        elif opcao == 2:
-            menu_de_produtos()
-
-
-        elif opcao == 3:
-            mostrar_logs()
-
-
-        elif opcao == 4:
-            print("Saindo do sistema...")
-            break
-
-
-
-        else:
-            print("Digite uma opção válida")
-
-
-
+        acao()
 
 
 if __name__ == "__main__":
-    menu_principal()
+    try:
+        menu_principal()
+    except KeyboardInterrupt:
+        print("\nSistema encerrado pelo usuário.")

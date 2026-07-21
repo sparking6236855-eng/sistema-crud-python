@@ -1,221 +1,118 @@
-# Sistema CRUD Modular em Python
+# Sistema CRUD em Python com SQLite
 
-Projeto de terminal desenvolvido em Python para praticar CRUD, modularização, persistência em JSON, validações, tratamento de erros e testes manuais.
-
-O sistema permite gerenciar clientes e produtos por meio de menus no terminal, salvando os dados em arquivos JSON.
+Projeto de terminal para gerenciar clientes e produtos. Esta versão consolida o sistema em uma única persistência SQLite e separa banco, regras de clientes, produtos, histórico, relatórios, logs e migrações.
 
 ## Funcionalidades
 
 ### Clientes
 
-- Cadastrar cliente
-- Listar clientes
-- Buscar cliente
-- Alterar idade
-- Alterar e-mail
-- Remover cliente com confirmação
-- Validar nome, idade e e-mail
-- Bloquear cliente duplicado
-- Bloquear e-mail duplicado
+- Cadastrar e listar clientes
+- Buscar por e-mail ou nome parcial
+- Alterar idade e e-mail
+- Ativar ou inativar cliente com modo de simulação
+- Registrar e consultar histórico de status
+- Listar clientes ativos ou inativos
+- Remover cliente
 
 ### Produtos
 
-- Cadastrar produto
-- Listar produtos
-- Buscar produto
-- Adicionar estoque
-- Subtrair estoque
-- Remover produto com confirmação
-- Validar preço e estoque
-- Bloquear produto duplicado
-- Impedir subtração maior que o estoque disponível
+- Cadastrar, listar e buscar produtos
+- Atualizar nome, preço e estoque
+- Adicionar ou subtrair estoque
+- Impedir estoque negativo
+- Remover produto
 
-## Tecnologias usadas
+### Sistema
 
-- Python
-- JSON
-- Git e GitHub
-- Terminal / linha de comando
-- Modularização com múltiplos arquivos
+- Banco SQLite criado automaticamente
+- Logs das ações importantes
+- Relatórios de clientes e estoque
+- Migração dos antigos arquivos JSON
+- Testes automatizados com `pytest`
 
-## Estrutura do projeto
+## Estrutura
 
 ```text
 sistema_crud/
-│
 ├── data/
-│   ├── clientes_novos.json
-│   └── produtos_novos.json
-│
+│   └── legado/
+│       ├── clientes_novos.json
+│       └── produtos_novos.json
 ├── logs/
-│   └── sistema.log
-│
+│   ├── __init__.py
+│   └── logs.py
 ├── tests/
-│   ├── test_utils.py
+│   ├── conftest.py
 │   ├── test_clientes.py
-│   └── test_produtos.py
-│
-├── __init__.py
-├── main.py
+│   ├── test_produtos.py
+│   ├── test_relatorios.py
+│   └── test_utils.py
+├── banco.py
 ├── clientes.py
+├── historico.py
+├── main.py
+├── migracoes.py
 ├── produtos.py
+├── relatorios.py
 ├── utils.py
+├── pyproject.toml
+├── requirements-dev.txt
 ├── testes_manuais.md
-├── README.md
-└── .gitignore
+└── README.md
 ```
 
+## Como executar
 
+Requer Python 3.11 ou superior.
 
-
-### Como executar
-
-1.Clone ou baixe o projeto.
-
-2.Abra a pasta no terminal.
-
-3.Execute: 
 ```bash
 python main.py
 ```
 
+Na primeira execução, o arquivo `sistema.db` é criado automaticamente.
 
+## Migrar os dados antigos de JSON
 
-
-
-
-## Menus do sistema
-
-# Menu principal
-- 1 - Clientes
-- 2 - Produtos
-- 3 - Sair
-
-
-
-## Menu de clientes
-- 1 - Cadastrar Cliente
-- 2 - Listar Clientes
-- 3 - Buscar Cliente
-- 4 - Alterar Idade
-- 5 - Remover Cliente
-- 6 - Alterar Email
-- 7 - Voltar
-
-
-
-
-## Menu de produtos
-- 1 - Cadastrar Produto
-- 2 - Listar Produtos
-- 3 - Buscar Produto
-- 4 - Alterar Estoque Adicionando
-- 5 - Alterar Estoque Subtraindo
-- 6 - Remover Produto
-- 7 - Voltar
-
-
-
-
-### Validações implementadas
-
-- Nome vazio bloqueado
-- E-mail inválido bloqueado
-- E-mail duplicado bloqueado
-- Cliente duplicado bloqueado
-- Produto duplicado bloqueado
-- Idade inválida bloqueada
-- Preço inválido bloqueado
-- Estoque negativo bloqueado
-- Subtração maior que o estoque bloqueada
-- Remoção com confirmação
-- Tratamento para arquivo JSON inválido
-
-
-## Persistência de dados
-
-### Os dados são salvos na pasta data/ em arquivos JSON:
-
-- data/clientes_novos.json
-- data/produtos_novos.json 
-
-
-.Assim, os cadastros continuam salvos mesmo após fechar o programa.
-
-## Testes manuais
-
-O projeto possui um arquivo testes_manuais.md com checklist de testes realizados.
-
-### Principais testes:
-
-- Cadastro válido
-- Cadastro duplicado
-- E-mail inválido
-- Idade inválida
-- Remoção cancelada
-- Remoção confirmada
-- Preço com vírgula
-- Estoque negativo
-- Subtração maior que o estoque
-- Persistência em JSON
-
-
-## O que aprendi com este projeto
-
-- Criar um CRUD em Python
-- Trabalhar com listas de dicionários
-- Criar funções reutilizáveis
-- Separar o projeto em módulos
-- Salvar e carregar dados com JSON
-- Criar validações de entrada
-- Tratar erros com try/except
-- Criar arquivo .gitignore
-- Organizar arquivos em pasta data/
-- Documentar testes manuais
-- Publicar projeto no GitHub
-
-
-## Próximas melhorias
-
-- Criar logs de ações
-- Melhorar a interface do terminal
-- Criar testes automatizados
-- Migrar de JSON para SQLite
-- Criar uma versão com interface web
-
-
-
-## Testes automatizados
-
-O projeto possui testes automatizados com `pytest`.
-
-Para executar os testes:
+Os antigos arquivos JSON foram preservados em `data/legado/`. Para importá-los para o SQLite sem duplicar registros:
 
 ```bash
-python -m pytest -v
+python migracoes.py
 ```
 
-### Foram criados testes para:
+## Executar os testes
 
-- validar_email()
-- email_ja_cadastrado()
-- encontrar_cliente()
-- encontrar_produto()
+Instale a dependência de desenvolvimento:
 
+```bash
+python -m pip install -r requirements-dev.txt
+```
 
+Execute:
 
+```bash
+python -m pytest
+```
 
+## Arquivos que não devem ser enviados ao GitHub
 
+O `.gitignore` exclui automaticamente:
 
+- `sistema.db`
+- arquivos de log
+- `__pycache__`
+- `.pytest_cache`
+- ambientes virtuais
+- arquivos `.zip` e `.7z`
+- arquivos `.env`
 
-### Logs do sistema
+## Organização adotada
 
-O sistema registra ações importantes em `logs/sistema.log`, como:
-
-- cadastro de cliente
-- alteração de idade
-- alteração de e-mail
-- remoção de cliente
-- cadastro de produto
-- alteração de estoque
-- remoção de produto
+- `main.py`: somente inicialização e menu principal
+- `banco.py`: conexão e criação das tabelas
+- `clientes.py`: CRUD e status de clientes
+- `produtos.py`: CRUD e estoque de produtos
+- `historico.py`: consulta ao histórico de status
+- `relatorios.py`: consultas consolidadas
+- `logs/logs.py`: registro e leitura de logs
+- `migracoes.py`: importação dos dados JSON antigos
+- `utils.py`: validações e entradas reutilizáveis

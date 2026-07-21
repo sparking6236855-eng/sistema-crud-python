@@ -1,0 +1,12 @@
+[
+    {
+        "nome": "Geladeira",
+        "preco": 3500.0,
+        "estoque": 300
+    },
+    {
+        "nome": "Detergente",
+        "preco": 10.99,
+        "estoque": 1500
+    }
+]

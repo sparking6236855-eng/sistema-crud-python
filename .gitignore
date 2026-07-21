@@ -1,7 +1,28 @@
-__pycache__/
-*.pyc
+# Ambientes virtuais
 .venv/
 venv/
-.env
-.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Configurações locais e segredos
+.env
+.vscode/
+.idea/
+.DS_Store
+
+# Dados gerados durante a execução
+sistema.db
+*.db-journal
+*.sqlite3
+logs/*.log
+!logs/.gitkeep
+
+# Arquivos compactados e backups
+*.zip
+*.7z
+backups/
