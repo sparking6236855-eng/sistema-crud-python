@@ -35,7 +35,18 @@ def criar_banco(caminho_banco: str | Path | None = None) -> bool:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 preco REAL NOT NULL CHECK (preco > 0),
-                estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0)
+                estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0),
+                ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
+            );
+
+            CREATE TABLE IF NOT EXISTS historico_precos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                produto_id INTEGER NOT NULL,
+                preco_antigo REAL NOT NULL CHECK (preco_antigo > 0),
+                novo_preco REAL NOT NULL CHECK (novo_preco > 0),
+                data_hora TEXT NOT NULL,
+                FOREIGN KEY (produto_id)
+                REFERENCES produtos(id)
             );
 
             CREATE TABLE IF NOT EXISTS historico_status_clientes (
@@ -65,6 +76,22 @@ def criar_banco(caminho_banco: str | Path | None = None) -> bool:
             conexao.execute(
                 "ALTER TABLE clientes "
                 "ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1"
+            )
+
+        colunas_produtos = {
+            linha["name"]
+            for linha in conexao.execute(
+                "PRAGMA table_info(produtos)"
+            ).fetchall()
+        }
+
+        if "ativo" not in colunas_produtos:
+            conexao.execute(
+                """
+                ALTER TABLE produtos
+                ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1
+                CHECK (ativo IN (0, 1))
+                """
             )
 
         conexao.commit()

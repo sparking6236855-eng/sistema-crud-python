@@ -1,6 +1,8 @@
-from clientes import alterar_status_cliente, cadastrar_cliente
-from produtos import cadastrar_produto
-from relatorios import obter_relatorio_clientes_status, obter_relatorio_produtos
+import sqlite3
+
+from sistema_crud.clientes import alterar_status_cliente, cadastrar_cliente
+import sistema_crud.produtos as produtos
+import sistema_crud.relatorios as relatorios
 
 
 def test_relatorio_clientes_status():
@@ -10,7 +12,7 @@ def test_relatorio_clientes_status():
         "joao@gmail.com", 0, "Cadastro inativado para teste", simular=False
     )
 
-    relatorio = obter_relatorio_clientes_status()
+    relatorio = relatorios.obter_relatorio_clientes_status()
 
     assert relatorio == {
         "total_clientes": 2,
@@ -21,14 +23,57 @@ def test_relatorio_clientes_status():
     }
 
 
-def test_relatorio_produtos():
-    cadastrar_produto("Mouse", 100, 2)
-    cadastrar_produto("Teclado", 50, 4)
+def test_relatorio_produtos(tmp_path, monkeypatch):
 
-    relatorio = obter_relatorio_produtos()
+    caminho_banco_teste = tmp_path / "teste_relatorio_produtos.db"
 
-    assert relatorio == {
-        "total_produtos": 2,
-        "total_unidades": 6,
-        "valor_estoque": 400.0,
-    }
+    def conectar_fake():
+        ligacao = sqlite3.connect(caminho_banco_teste)
+        ligacao.row_factory = sqlite3.Row
+
+        return ligacao
+
+    conexao = conectar_fake()
+
+    cursor = conexao.cursor()
+
+    cursor.execute("""CREATE TABLE produtos (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL UNIQUE,
+    preco REAL NOT NULL,
+    estoque INTEGER NOT NULL
+    )
+    """)
+
+    cursor.execute(
+        """INSERT INTO produtos (nome, preco, estoque) VALUES (?, ?, ?)
+        """, ("Mouse", 100.00, 2)
+    )
+
+
+    cursor.execute(
+        """INSERT INTO produtos (nome, preco, estoque) VALUES (?, ?, ?)
+        """, ("Teclado", 50.00, 4)
+    )
+
+    conexao.commit()
+
+    conexao.close()
+
+
+
+    monkeypatch.setattr(
+        relatorios,
+        "conectar_banco",
+        conectar_fake
+    )
+
+
+    resultado = relatorios.obter_relatorio_produtos()
+
+
+    assert resultado["total_produtos"] == 2
+
+    assert resultado["total_unidades"] == 6
+
+    assert resultado["valor_estoque"] == 400.0
