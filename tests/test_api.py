@@ -1,3 +1,4 @@
+import psycopg
 import sqlite3
 import sistema_crud.produtos as produtos
 from fastapi.testclient import TestClient
@@ -5,6 +6,59 @@ from sistema_crud.api import app
 
 
 client = TestClient(app)
+
+def test_listar_produtos_postgres_lista_vazia(monkeypatch):
+
+    def simular_lista_vazia():
+        return []
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_lista_vazia
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 200
+
+    assert resposta.json() == []
+
+def test_listar_produtos_postgres_sucesso(monkeypatch):
+
+    def simular_sucesso():
+        return [{"id": 1, "nome": "Mouse", "preco": 50.0, "estoque": 10, "ativo": True}]
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_sucesso
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 200
+
+    assert resposta.json()[0]["nome"] == "Mouse"
+
+    assert resposta.json()[0]["estoque"] == 10
+
+def test_listar_produtos_postgres_erro_500(monkeypatch):
+
+    def simular_erro():
+        raise psycopg.OperationalError("Falha simulada no banco.")
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_erro
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()['detail'] == "Erro interno ao consultar produtos no PostgreSQL."
 
 def test_inicio():
 
