@@ -1,5 +1,7 @@
 """Configuração e inicialização do banco SQLite."""
-
+from pathlib import Path
+import os, psycopg
+from dotenv import load_dotenv
 from pathlib import Path
 import sqlite3
 
@@ -104,3 +106,26 @@ def criar_banco(caminho_banco: str | Path | None = None) -> bool:
 
     finally:
         conexao.close()
+
+
+
+
+
+
+def conectar_postgres():
+
+    load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+
+    host = os.getenv("PGHOST")
+
+    porta = os.getenv("PGPORT")
+
+    banco = os.getenv("PGDATABASE")
+
+    usuario = os.getenv("PGUSER")
+
+    senha = os.getenv("PGPASSWORD")
+
+    conexao = psycopg.connect(host=host, port=porta, dbname=banco, user=usuario, password=senha)
+
+    return conexao

@@ -2,12 +2,34 @@
 
 import sqlite3
 
-from sistema_crud.banco import conectar_banco
+from sistema_crud.banco import conectar_banco, conectar_postgres
 from sistema_crud.logs.logs import registrar_log
 from sistema_crud.utils import confirmar_acao, pedir_float, pedir_inteiro
 import math
 from datetime import datetime
 
+def listar_produtos_postgres() -> list[dict]:
+
+    conexao = None
+
+    try:
+
+        conexao = conectar_postgres()
+
+        cursor = conexao.cursor()
+
+        cursor.execute("""SELECT id, nome, preco, estoque, ativo FROM produtos""")
+
+        produtos_encontrados = cursor.fetchall()
+
+        itens = [{"id": produto[0], "nome": produto[1], "preco": produto[2], "estoque": produto[3], "ativo": produto[4]}
+                 for produto in produtos_encontrados]
+
+        return itens
+
+    finally:
+        if conexao is not None:
+            conexao.close()
 
 def cadastrar_produto(nome, preco: float | int, estoque: int) -> dict:
 

@@ -1,3 +1,4 @@
+import psycopg
 import sqlite3
 from fastapi import APIRouter, Query
 import sistema_crud.produtos as produtos
@@ -9,6 +10,29 @@ from fastapi import FastAPI, Path, HTTPException
 router_produtos = APIRouter(prefix="/produtos", tags=["Produtos"])
 
 app = FastAPI()
+
+class ProdutoPostgresSaida(BaseModel):
+    id: int
+    nome: str
+    preco: float
+    estoque: int
+    ativo: bool
+
+@router_produtos.get("/postgres", response_model=list[ProdutoPostgresSaida],
+responses={500: {"description": "Erro interno ao consultar produtos no PostgreSQL."}})
+def listar_produtos_postgres_api():
+
+    try:
+
+        resultado = produtos.listar_produtos_postgres()
+
+        return resultado
+
+    except psycopg.Error:
+        raise HTTPException(
+            status_code=500,
+            detail="Erro interno ao consultar produtos no PostgreSQL."
+        )
 
 class AtualizarPrecoEntrada(BaseModel):
     novo_preco: float = Field(gt=0, le=1_000_000, strict=True)
