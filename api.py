@@ -11,6 +11,44 @@ router_produtos = APIRouter(prefix="/produtos", tags=["Produtos"])
 
 app = FastAPI()
 
+
+@router_produtos.patch("/postgres/{produto_id}/desativar")
+def desativar_produto_postgres(produto_id: int = Path(gt=0)):
+
+    resultado = produtos.remover_produto_ativo_postgres(produto_id)
+
+    if resultado.get("erro") == "O produto não foi encontrado.":
+        raise HTTPException(
+            status_code=404,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "O produto já está inativo.":
+        raise HTTPException(
+            status_code=409,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "Erro no banco.":
+        raise HTTPException(
+            status_code=500,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "O produto não pôde ser desativado por erro no banco.":
+        raise HTTPException(
+            status_code=500,
+            detail=resultado["erro"]
+        )
+
+    if resultado["sucesso"] is False:
+        raise HTTPException(
+            status_code=500,
+            detail=resultado.get("erro", "Erro interno inesperado.")
+        )
+
+    return resultado
+
 class ProdutoPostgresSaida(BaseModel):
     id: int
     nome: str
