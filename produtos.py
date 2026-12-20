@@ -1010,10 +1010,31 @@ def remover_produto_ativo_postgres(produto_id: int):
 
         cursor.execute("""UPDATE produtos
                           SET ativo = FALSE
-                          WHERE id = %s
+                          WHERE id = %s AND ativo = TRUE
                           """, (produto_id,))
 
         if cursor.rowcount == 0:
+            cursor.execute("""SELECT ativo
+                              FROM produtos
+                              WHERE id = %s
+                              """, (produto_id,))
+
+            estado_atual = cursor.fetchone()
+
+            if estado_atual is None:
+                conexao.rollback()
+                return {
+                    "sucesso": False,
+                    "erro": "O produto não foi encontrado."
+                }
+
+            if estado_atual[0] is False:
+                conexao.rollback()
+                return {
+                        "sucesso": False,
+                        "erro": "O produto já está inativo."
+                }
+
             conexao.rollback()
             return {
                 "sucesso": False,

@@ -3,11 +3,71 @@ import psycopg
 from unittest.mock import MagicMock
 import sistema_crud.produtos as produtos
 
+def test_remover_produto_postgres_concorrencia_inexistente(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.side_effect = [("Notebook", True), None]
+
+    cursor_falso.rowcount = 0
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto não foi encontrado."
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.close.assert_called_once()
+
+def test_remover_produto_postgres_concorrencia_inativo(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.side_effect = [("Notebook", True), (False,)]
+
+    cursor_falso.rowcount = 0
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto já está inativo."
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.close.assert_called_once()
+
 def test_remover_produto_ativo_postgres_rowcount_zero(monkeypatch):
 
     cursor_falso = MagicMock()
 
-    cursor_falso.fetchone.return_value = ("Notebook", True)
+    cursor_falso.fetchone.return_value = ["Notebook", True]
 
     cursor_falso.rowcount = 0
 
