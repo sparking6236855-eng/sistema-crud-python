@@ -1,19 +1,253 @@
 import sqlite3
-
-
+import psycopg
+from unittest.mock import MagicMock
 import sistema_crud.produtos as produtos
-from produtos import remover_produto_ativo
 
-from sistema_crud.produtos import(
-    adicionar_estoque,
-    atualizar_produto,
-    buscar_produto_por_id,
-    buscar_produtos_por_nome,
-    cadastrar_produto,
-    listar_produtos,
-    remover_produto,
-    subtrair_estoque,
-)
+def test_remover_produto_postgres_concorrencia_inexistente(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.side_effect = [("Notebook", True), None]
+
+    cursor_falso.rowcount = 0
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto não foi encontrado."
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.close.assert_called_once()
+
+def test_remover_produto_postgres_concorrencia_inativo(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.side_effect = [("Notebook", True), (False,)]
+
+    cursor_falso.rowcount = 0
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto já está inativo."
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.close.assert_called_once()
+
+def test_remover_produto_ativo_postgres_rowcount_zero(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.return_value = ["Notebook", True]
+
+    cursor_falso.rowcount = 0
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto não pôde ser desativado por erro no banco."
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.close.assert_called_once()
+
+def test_remover_produto_ativo_postgres_erro_update(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.return_value = ("Notebook", True)
+
+    cursor_falso.execute.side_effect = [None, psycopg.OperationalError("Falha no UPDATE")]
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "Erro no banco."
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.close.assert_called_once()
+
+
+def test_remover_produto_ativo_postgres_erro_banco(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: (_ for _ in ()).throw(psycopg.OperationalError("Falha na conexão"))
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "Erro no banco."
+
+def test_remover_produto_ativo_postgres_sucesso(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.return_value = ("Notebook", True)
+
+    cursor_falso.rowcount = 1
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda : conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is True
+
+    assert resultado["produto_id"] == 3
+
+    assert resultado["nome"] == "Notebook"
+
+    conexao_falsa.commit.assert_called_once()
+
+    assert cursor_falso.execute.call_count == 2
+
+    chamada_update = cursor_falso.execute.call_args_list[1]
+
+    sql_update = chamada_update.args[0]
+
+    assert "UPDATE produtos" in sql_update
+
+    assert "SET ativo = FALSE" in sql_update
+
+    assert chamada_update.args[1] == (3,)
+
+def test_remover_produto_ativo_postgres_ja_inativo(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.return_value = ("Notebook", False)
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(3)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto já está inativo."
+
+def test_remover_produto_ativo_postgres_inexistente(monkeypatch):
+
+    cursor_falso = MagicMock()
+
+    cursor_falso.fetchone.return_value = None
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor.return_value = cursor_falso
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda : conexao_falsa
+    )
+
+    resultado = produtos.remover_produto_ativo_postgres(999)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O produto não foi encontrado."
+
+
+
+def test_remover_produto_ativo_postgres_id_invalido():
+
+    resultado = produtos.remover_produto_ativo_postgres(-1)
+
+    resultado_zero = produtos.remover_produto_ativo_postgres(0)
+
+    resultado_string = produtos.remover_produto_ativo_postgres("5")
+
+    resultado_booleano = produtos.remover_produto_ativo_postgres(True)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O identificador do produto deve ser um número inteiro e positivo."
+
+    assert resultado_zero["sucesso"] is False
+
+    assert resultado_zero["erro"] == "O identificador do produto deve ser um número inteiro e positivo."
+
+    assert resultado_string["sucesso"] is False
+
+    assert resultado_string["erro"] == "O identificador do produto deve ser um número inteiro."
+
+    assert resultado_booleano["sucesso"] is False
+
+    assert resultado_booleano["erro"] == "O identificador do produto deve ser um número inteiro."
+
 
 
 def test_cadastrar_e_buscar_produto(tmp_path, monkeypatch):

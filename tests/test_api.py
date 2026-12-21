@@ -1,3 +1,4 @@
+import psycopg
 import sqlite3
 import sistema_crud.produtos as produtos
 from fastapi.testclient import TestClient
@@ -5,6 +6,175 @@ from sistema_crud.api import app
 
 
 client = TestClient(app)
+
+def test_api_desativar_produto_postgres_id_invalido():
+
+    resposta = client.patch("/produtos/postgres/0/desativar")
+
+    resposta_negativa = client.patch("/produtos/postgres/-1/desativar")
+
+    resposta_string = client.patch("/produtos/postgres/abc/desativar")
+
+    assert resposta.status_code == 422
+
+    assert resposta_negativa.status_code == 422
+
+    assert resposta_string.status_code == 422
+
+def test_api_desativar_produto_postgres_erro_inesperado(monkeypatch):
+
+    resultado_falso = {"sucesso": False, "erro": "Erro inesperado."}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/3/desativar")
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()["detail"] == "Erro inesperado."
+
+def test_api_desativar_produto_postgres_rowcount_zero(monkeypatch):
+
+    resultado_falso = {"sucesso": False, "erro": "O produto não pôde ser desativado por erro no banco."}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/3/desativar")
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()["detail"] == "O produto não pôde ser desativado por erro no banco."
+
+def test_api_desativar_produto_postgres_erro_banco(monkeypatch):
+
+    resultado_falso = {"sucesso": False, "erro": "Erro no banco."}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/3/desativar")
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()["detail"] == "Erro no banco."
+
+def test_api_desativar_produto_postgres_ja_inativo(monkeypatch):
+
+    resultado_falso = {"sucesso": False, "erro": "O produto já está inativo."}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/3/desativar")
+
+    assert resposta.status_code == 409
+
+    assert resposta.json()["detail"] == "O produto já está inativo."
+
+def test_api_desativar_produto_postgres_inexistente(monkeypatch):
+
+    resultado_falso = {"sucesso": False, "erro": "O produto não foi encontrado."}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/999/desativar")
+
+    assert resposta.status_code == 404
+
+    assert resposta.json()["detail"] == "O produto não foi encontrado."
+
+def test_api_desativar_produto_postgres_sucesso(monkeypatch):
+
+    resultado_falso = {"sucesso": True, "produto_id": 3, "nome": "Notebook"}
+
+    monkeypatch.setattr(
+        produtos,
+        "remover_produto_ativo_postgres",
+        lambda produto_id: resultado_falso
+    )
+
+    resposta = client.patch("/produtos/postgres/3/desativar")
+
+    assert resposta.status_code == 200
+
+    dados = resposta.json()
+
+    assert dados["sucesso"] is True
+
+    assert dados["produto_id"] == 3
+
+    assert dados["nome"] == "Notebook"
+
+def test_listar_produtos_postgres_lista_vazia(monkeypatch):
+
+    def simular_lista_vazia():
+        return []
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_lista_vazia
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 200
+
+    assert resposta.json() == []
+
+def test_listar_produtos_postgres_sucesso(monkeypatch):
+
+    def simular_sucesso():
+        return [{"id": 1, "nome": "Mouse", "preco": 50.0, "estoque": 10, "ativo": True}]
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_sucesso
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 200
+
+    assert resposta.json()[0]["nome"] == "Mouse"
+
+    assert resposta.json()[0]["estoque"] == 10
+
+def test_listar_produtos_postgres_erro_500(monkeypatch):
+
+    def simular_erro():
+        raise psycopg.OperationalError("Falha simulada no banco.")
+
+    monkeypatch.setattr(
+        produtos,
+        "listar_produtos_postgres",
+        simular_erro
+    )
+
+    resposta = client.get("/produtos/postgres")
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()['detail'] == "Erro interno ao consultar produtos no PostgreSQL."
 
 def test_inicio():
 

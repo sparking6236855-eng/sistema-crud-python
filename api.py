@@ -1,3 +1,4 @@
+import psycopg
 import sqlite3
 from fastapi import APIRouter, Query
 import sistema_crud.produtos as produtos
@@ -9,6 +10,67 @@ from fastapi import FastAPI, Path, HTTPException
 router_produtos = APIRouter(prefix="/produtos", tags=["Produtos"])
 
 app = FastAPI()
+
+
+@router_produtos.patch("/postgres/{produto_id}/desativar")
+def desativar_produto_postgres(produto_id: int = Path(gt=0)):
+
+    resultado = produtos.remover_produto_ativo_postgres(produto_id)
+
+    if resultado.get("erro") == "O produto não foi encontrado.":
+        raise HTTPException(
+            status_code=404,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "O produto já está inativo.":
+        raise HTTPException(
+            status_code=409,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "Erro no banco.":
+        raise HTTPException(
+            status_code=500,
+            detail=resultado["erro"]
+        )
+
+    if resultado.get("erro") == "O produto não pôde ser desativado por erro no banco.":
+        raise HTTPException(
+            status_code=500,
+            detail=resultado["erro"]
+        )
+
+    if resultado["sucesso"] is False:
+        raise HTTPException(
+            status_code=500,
+            detail=resultado.get("erro", "Erro interno inesperado.")
+        )
+
+    return resultado
+
+class ProdutoPostgresSaida(BaseModel):
+    id: int
+    nome: str
+    preco: float
+    estoque: int
+    ativo: bool
+
+@router_produtos.get("/postgres", response_model=list[ProdutoPostgresSaida],
+responses={500: {"description": "Erro interno ao consultar produtos no PostgreSQL."}})
+def listar_produtos_postgres_api():
+
+    try:
+
+        resultado = produtos.listar_produtos_postgres()
+
+        return resultado
+
+    except psycopg.Error:
+        raise HTTPException(
+            status_code=500,
+            detail="Erro interno ao consultar produtos no PostgreSQL."
+        )
 
 class AtualizarPrecoEntrada(BaseModel):
     novo_preco: float = Field(gt=0, le=1_000_000, strict=True)

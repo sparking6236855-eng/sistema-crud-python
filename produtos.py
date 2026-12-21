@@ -1,13 +1,35 @@
 """Operações de produtos usando SQLite."""
 
 import sqlite3
-
-from sistema_crud.banco import conectar_banco
+import psycopg
+from sistema_crud.banco import conectar_banco, conectar_postgres
 from sistema_crud.logs.logs import registrar_log
 from sistema_crud.utils import confirmar_acao, pedir_float, pedir_inteiro
 import math
 from datetime import datetime
 
+def listar_produtos_postgres() -> list[dict]:
+
+    conexao = None
+
+    try:
+
+        conexao = conectar_postgres()
+
+        cursor = conexao.cursor()
+
+        cursor.execute("""SELECT id, nome, preco, estoque, ativo FROM produtos""")
+
+        produtos_encontrados = cursor.fetchall()
+
+        itens = [{"id": produto[0], "nome": produto[1], "preco": produto[2], "estoque": produto[3], "ativo": produto[4]}
+                 for produto in produtos_encontrados]
+
+        return itens
+
+    finally:
+        if conexao is not None:
+            conexao.close()
 
 def cadastrar_produto(nome, preco: float | int, estoque: int) -> dict:
 
@@ -947,7 +969,97 @@ def consultar_historico_de_precos_dos_produtos(produto_id):
 
 
 
+def remover_produto_ativo_postgres(produto_id: int):
 
+    if isinstance(produto_id, bool) or not isinstance(produto_id, int):
+        return {
+            "sucesso": False,
+            "erro": "O identificador do produto deve ser um número inteiro."
+        }
+
+    if produto_id <= 0:
+        return {
+            "sucesso": False,
+            "erro": "O identificador do produto deve ser um número inteiro e positivo."
+        }
+
+    conexao = None
+
+    try:
+        conexao = conectar_postgres()
+        cursor = conexao.cursor()
+
+        cursor.execute("""SELECT nome, ativo
+                          FROM produtos
+                          WHERE id = %s
+                          """, (produto_id,))
+
+        produto_encontrado = cursor.fetchone()
+
+        if produto_encontrado is None:
+            return {
+                "sucesso": False,
+                "erro": "O produto não foi encontrado."
+            }
+
+        if produto_encontrado[1] is False:
+            return {
+                "sucesso": False,
+                "erro": "O produto já está inativo."
+            }
+
+        cursor.execute("""UPDATE produtos
+                          SET ativo = FALSE
+                          WHERE id = %s AND ativo = TRUE
+                          """, (produto_id,))
+
+        if cursor.rowcount == 0:
+            cursor.execute("""SELECT ativo
+                              FROM produtos
+                              WHERE id = %s
+                              """, (produto_id,))
+
+            estado_atual = cursor.fetchone()
+
+            if estado_atual is None:
+                conexao.rollback()
+                return {
+                    "sucesso": False,
+                    "erro": "O produto não foi encontrado."
+                }
+
+            if estado_atual[0] is False:
+                conexao.rollback()
+                return {
+                        "sucesso": False,
+                        "erro": "O produto já está inativo."
+                }
+
+            conexao.rollback()
+            return {
+                "sucesso": False,
+                "erro": "O produto não pôde ser desativado por erro no banco."
+            }
+
+        conexao.commit()
+
+        return {
+            "sucesso": True,
+            "produto_id": produto_id,
+            "nome": produto_encontrado[0]
+        }
+
+    except psycopg.Error:
+        if conexao is not None:
+            conexao.rollback()
+        return {
+            "sucesso": False,
+            "erro": "Erro no banco."
+        }
+
+    finally:
+        if conexao is not None:
+            conexao.close()
 
 
 
