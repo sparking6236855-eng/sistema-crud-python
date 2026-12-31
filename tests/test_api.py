@@ -3,9 +3,215 @@ import sqlite3
 import sistema_crud.produtos as produtos
 from fastapi.testclient import TestClient
 from sistema_crud.api import app
-
+from decimal import Decimal
 
 client = TestClient(app)
+
+def test_rota_api_criar_produto_postgres_campo_estoque_ausente_vira_valor_padrao_igual_a_zero(monkeypatch):
+
+    def funcao_fake(nome, preco, estoque):
+
+        assert nome == "Notebook"
+
+        assert preco == Decimal("1500.0")
+
+        assert estoque == 0
+
+        return {"sucesso": True, "mensagem": "Produto cadastrado com sucesso."}
+
+
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        funcao_fake
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.0})
+
+    assert resposta.status_code == 201
+
+    assert resposta.json()["sucesso"] is True
+
+    assert resposta.json()["mensagem"] == "Produto cadastrado com sucesso."
+
+def test_rota_api_criar_produto_postgres_pydantic_rejeita_campo_nome_obrigatorio_ausente():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "missing"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "nome"]
+
+def test_rota_api_criar_produto_postgres_pydantic_aceita_estoque_igual_a_zero(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        lambda nome, preco, estoque: {"sucesso": True, "mensagem": "Produto cadastrado com sucesso."}
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.0, "estoque": 0})
+
+    assert resposta.status_code == 201
+
+    assert resposta.json()["sucesso"] is True
+
+    assert resposta.json()["mensagem"] == "Produto cadastrado com sucesso."
+
+def test_rota_api_criar_produto_postgres_pydantic_rejeita_preco_igual_a_zero():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "greater_than"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "preco"]
+
+def test_rota_api_pydantic_criar_produto_postgres_rejeita_preco_com_mais_de_10_algarismos():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 123456789.12, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "decimal_max_digits"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "preco"]
+
+def test_rota_api_criar_produto_postgres_pydantic_rejeita_preco_com_mais_de_duas_casas_decimais():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.005, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "decimal_max_places"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "preco"]
+
+def test_rota_api_pydantic_criar_produto_postgres_rejeita_nome_com_mais_de_50_caracteres():
+
+    nome_longo = "a" * 51
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": nome_longo, "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "string_too_long"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "nome"]
+
+def test_rota_api_criar_produto_postgres_pydantic_rejeita_nome_vazio():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "", "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "string_too_short"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "nome"]
+
+
+def test_rota_api_criar_produto_postgres_rejeita_estoque_negativo():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.0, "estoque": -10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "greater_than_equal"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "estoque"]
+
+
+def test_rota_api_criar_produto_postgres_rejeita_preco_negativo_corretamente():
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": -1500.0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"][0]["type"] == "greater_than"
+
+    assert resposta.json()["detail"][0]["loc"] == ["body", "preco"]
+
+def test_rota_api_criar_produto_postgres_retorna_erro_desconhecido_corretamente(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        lambda nome, preco, estoque: {"sucesso": False, "erro": "Erro desconhecido no servidor."}
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()["detail"] == "Erro no servidor."
+
+def test_rota_api_erro_de_validacao_na_entrada_da_funcao_criar_produto_postgres(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        lambda nome, preco, estoque: {"sucesso": False, "erro": "O nome do produto não pode estar vazio."}
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto", json={"nome": "   ", "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 422
+
+    assert resposta.json()["detail"] == "O nome do produto não pode estar vazio."
+
+
+def test_rota_api_responde_corretamente_ao_erro_no_banco_da_funcao_criar_produto_postgres(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        lambda nome, preco, estoque: {
+                                      "sucesso": False,
+                                      "erro": "Erro ao cadastrar produto no banco de dados."
+        }
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                          json={"nome": "Notebook", "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 500
+
+    assert resposta.json()["detail"] == "Erro ao cadastrar produto no banco de dados."
+
+def test_rota_api_criar_produto_postgres_com_sucesso(monkeypatch):
+
+    def funcao_fake(nome, preco, estoque):
+        return {"sucesso": True, "mensagem": "Produto cadastrado com sucesso."}
+
+    monkeypatch.setattr(
+        produtos,
+        "criar_produto_postgres",
+        funcao_fake
+    )
+
+    resposta = client.post("/produtos/postgres/criar_produto",
+                           json={"nome": "Notebook", "preco": 1500.0, "estoque": 10})
+
+    assert resposta.status_code == 201
+
+    assert resposta.json()["sucesso"] is True
+
+    assert resposta.json()["mensagem"] == "Produto cadastrado com sucesso."
 
 def test_api_desativar_produto_postgres_id_invalido():
 

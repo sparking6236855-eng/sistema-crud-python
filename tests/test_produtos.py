@@ -3,6 +3,142 @@ import psycopg
 from unittest.mock import MagicMock
 import sistema_crud.produtos as produtos
 
+def test_criar_produto_postgres_erro_conexao(monkeypatch):
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        MagicMock(side_effect=psycopg.Error("Falha na conexão"))
+    )
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "Erro ao cadastrar produto no banco de dados."
+
+    produtos.conectar_postgres.assert_called_once()
+
+def test_criar_produto_postgres_erro_banco(monkeypatch):
+
+    conexao_falsa = MagicMock()
+
+    conexao_falsa.cursor().execute.side_effect = psycopg.Error("Erro simulado")
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "Erro ao cadastrar produto no banco de dados."
+
+    conexao_falsa.commit.assert_not_called()
+
+    conexao_falsa.rollback.assert_called_once()
+
+    conexao_falsa.close.assert_called_once()
+
+def test_criar_produto_postgres_estoque_zero(monkeypatch):
+
+    conexao_falsa = MagicMock()
+
+    monkeypatch.setattr(
+        produtos,
+        "conectar_postgres",
+        lambda: conexao_falsa
+    )
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, 0)
+
+    assert resultado["sucesso"] is True
+
+    conexao_falsa.cursor().execute.assert_called_once()
+
+    conexao_falsa.commit.assert_called_once()
+
+    conexao_falsa.close.assert_called_once()
+
+    argumentos = conexao_falsa.cursor().execute.call_args
+
+    assert argumentos.args[1] == ("Notebook", 1500.0, 0)
+
+def test_criar_produto_postgres_estoque_negativo():
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, -5)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O estoque do produto não pode ser negativo."
+
+def test_criar_produto_postgres_estoque_booleano():
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, True)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O estoque do produto não pode ser um valor booleano."
+
+def test_criar_produto_postgres_estoque_invalido():
+
+    resultado = produtos.criar_produto_postgres("Notebook", 1500.0, 5.5)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O estoque do produto deve ser um número inteiro."
+
+def test_criar_produto_postgres_preco_negativo():
+
+    resultado = produtos.criar_produto_postgres("Notebook", -50.0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O preço do produto deve ser maior que zero."
+
+def test_criar_produto_postgres_preco_zero():
+
+    resultado = produtos.criar_produto_postgres("Notebook", 0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O preço do produto deve ser maior que zero."
+
+def test_criar_produto_postgres_preco_booleano():
+
+    resultado = produtos.criar_produto_postgres("Notebook", True, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O preço do produto não pode ser um valor booleano."
+
+def test_criar_produto_postgres_preco_invalido():
+
+    resultado = produtos.criar_produto_postgres("Notebook", "Cinquenta", 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O preço do produto deve ser um número."
+
+def test_criar_produto_postgres_nome_vazio():
+
+    resultado = produtos.criar_produto_postgres("   ", 50.0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O nome do produto não pode estar vazio."
+
+def test_criar_produto_postgres_nome_invalido():
+
+    resultado = produtos.criar_produto_postgres(123, 50.0, 10)
+
+    assert resultado["sucesso"] is False
+
+    assert resultado["erro"] == "O nome do produto deve ser uma string."
+
 def test_remover_produto_postgres_concorrencia_inexistente(monkeypatch):
 
     cursor_falso = MagicMock()

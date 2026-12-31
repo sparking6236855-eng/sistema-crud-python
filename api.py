@@ -5,11 +5,60 @@ import sistema_crud.produtos as produtos
 from pydantic import BaseModel, Field
 from typing import Annotated
 from fastapi import FastAPI, Path, HTTPException
+from decimal import Decimal
 
 
 router_produtos = APIRouter(prefix="/produtos", tags=["Produtos"])
 
 app = FastAPI()
+
+class EntradaCriarProdutoPostgres(BaseModel):
+    nome: str = Field(min_length=1, max_length=50)
+    preco: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    estoque: int = Field(default=0, ge=0)
+
+class SaidaCriarProdutoPostgres(BaseModel):
+    sucesso: bool
+    mensagem: str | None = None
+    erro: str | None = None
+
+@router_produtos.post("/postgres/criar_produto", response_model=SaidaCriarProdutoPostgres, status_code=201,
+                      responses={201: {"description": "Produto cadastrado com sucesso."},
+                                 422: {"description": "Dados de entrada inválidos."},
+                                 500: {"description": "Erro interno do servidor."}})
+def criar_produto_postgres_api(dados: EntradaCriarProdutoPostgres):
+
+    nome = dados.nome
+
+    preco = dados.preco
+
+    estoque = dados.estoque
+
+    retorno = produtos.criar_produto_postgres(nome, preco, estoque)
+
+    if retorno["sucesso"] is False:
+        if retorno["erro"] == "Erro ao cadastrar produto no banco de dados.":
+            raise HTTPException(
+                status_code=500,
+                detail=retorno["erro"]
+            )
+        if retorno["erro"] in ("O nome do produto deve ser uma string.", "O nome do produto não pode estar vazio.",
+            "O preço do produto deve ser um número.", "O preço do produto não pode ser um valor booleano.",
+            "O preço do produto deve ser maior que zero.", "O estoque do produto deve ser um número inteiro.",
+            "O estoque do produto não pode ser um valor booleano.", "O estoque do produto não pode ser negativo.",):
+            raise HTTPException(
+                status_code=422,
+                detail=retorno["erro"]
+            )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Erro no servidor."
+        )
+
+    return retorno
+
+
 
 
 @router_produtos.patch("/postgres/{produto_id}/desativar")
