@@ -2,6 +2,7 @@ from sistema_crud.banco import conectar_postgres, criar_tabela_produtos_postgres
 import pytest
 from sistema_crud.produtos import criar_produto_postgres
 from decimal import Decimal
+import psycopg
 
 def test_substituir_banco_postgres_oficial_temporariamente_pelo_banco_de_teste(monkeypatch):
 
@@ -98,3 +99,12 @@ def test_criar_produto_postgres_com_sucesso(banco_postgres_teste):
     assert produto[1] == Decimal("1500.00")
 
     assert produto[2] == 10
+
+
+def test_postgres_rejeita_nome_invalido(banco_postgres_teste):
+
+    cursor = banco_postgres_teste.cursor()
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        cursor.execute("""INSERT INTO produtos (nome, preco, estoque) VALUES (%s, %s, %s)
+        """, ('   ', 1500.00, 10))
