@@ -7,6 +7,7 @@ from sistema_crud.logs.logs import registrar_log
 from sistema_crud.utils import confirmar_acao, pedir_float, pedir_inteiro
 import math
 from datetime import datetime
+from decimal import Decimal
 
 def listar_produtos_postgres() -> list[dict]:
 
@@ -1055,6 +1056,86 @@ def remover_produto_ativo_postgres(produto_id: int):
         return {
             "sucesso": False,
             "erro": "Erro no banco."
+        }
+
+    finally:
+        if conexao is not None:
+            conexao.close()
+
+
+
+def criar_produto_postgres(nome: str, preco: float | int | Decimal, estoque: int):
+
+    if not isinstance(nome, str):
+        return {
+            "sucesso": False,
+            "erro": "O nome do produto deve ser uma string."
+        }
+
+    if not nome.strip():
+        return {
+            "sucesso": False,
+            "erro": "O nome do produto não pode estar vazio."
+        }
+
+    if not isinstance(preco, (int, Decimal, float)):
+        return {
+            "sucesso": False,
+            "erro": "O preço do produto deve ser um número."
+        }
+
+    if isinstance(preco, bool):
+        return {
+            "sucesso": False,
+            "erro": "O preço do produto não pode ser um valor booleano."
+        }
+
+    if preco <= 0:
+        return {
+            "sucesso": False,
+            "erro": "O preço do produto deve ser maior que zero."
+        }
+
+    if not isinstance(estoque, int):
+        return {
+            "sucesso": False,
+            "erro": "O estoque do produto deve ser um número inteiro."
+        }
+
+    if isinstance(estoque, bool):
+        return {
+            "sucesso": False,
+            "erro": "O estoque do produto não pode ser um valor booleano."
+        }
+
+    if estoque < 0:
+        return {
+            "sucesso": False,
+            "erro": "O estoque do produto não pode ser negativo."
+        }
+
+    conexao = None
+
+    try:
+        conexao = conectar_postgres()
+        cursor = conexao.cursor()
+
+        cursor.execute("""INSERT INTO produtos (nome, preco, estoque)
+                       VALUES (%s, %s, %s)""", (nome, preco, estoque))
+
+        conexao.commit()
+
+        return {
+            "sucesso": True,
+            "mensagem": "Produto cadastrado com sucesso."
+        }
+
+    except psycopg.Error:
+        if conexao is not None:
+            conexao.rollback()
+        return {
+            "sucesso": False,
+            "erro": "Erro ao cadastrar produto no banco de dados."
         }
 
     finally:
